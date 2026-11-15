@@ -19,6 +19,8 @@ func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oau
 	oauthHandler := NewOAuthController(cfg, db, logger, oauthConfig)
 	profileHandler := NewProfileController(db, logger)
 	logoutHandler := NewLogoutController(cfg, db, logger, oauthConfig)
+	wsHandler := NewWSController(logger)
+
 	sessionRepo := repository.NewSessionRepository(db, logger)
 
 	// public
@@ -48,5 +50,7 @@ func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oau
 
 		r.Post("/logout", logoutHandler.Logout)
 		r.Get("/v1/users/me", profileHandler.Profile)
+
+		r.Get("/ws", wsHandler.Serve)
 	})
 }
