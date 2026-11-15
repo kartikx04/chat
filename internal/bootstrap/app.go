@@ -1,12 +1,9 @@
 package bootstrap
 
 import (
-	"context"
 	"log/slog"
 	"net/http"
 	"os"
-	"os/signal"
-	"syscall"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/kartikx04/chat/cmd/app/config"
@@ -40,13 +37,10 @@ func Run(cfg *config.App) {
 		Endpoint:     google.Endpoint,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	hub := ws.NewHub(logger)
-	go hub.Run(ctx)
+	go hub.Run()
 
-	route.Register(cfg, db, router, logger, oauthConfig)
+	route.Register(cfg, db, router, logger, oauthConfig, hub)
 
 	server := api.NewHTTPServer(cfg, router, logger)
 

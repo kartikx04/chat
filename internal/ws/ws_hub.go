@@ -1,7 +1,6 @@
 package ws
 
 import (
-	"context"
 	"log/slog"
 
 	"github.com/kartikx04/chat/internal/models"
@@ -31,6 +30,6 @@ func NewHub(logger *slog.Logger) *Hub {
 	return &Hub{}
 }
 
-func (h *Hub) Run(ctx context.Context) {
+func (h *Hub) Run() {
 
 }

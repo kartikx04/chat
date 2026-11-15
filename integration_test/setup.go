@@ -5,8 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-	"os/signal"
-	"syscall"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -56,11 +54,8 @@ func Setup(t *testing.T) *TestApp {
 		Endpoint:     google.Endpoint,
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	hub := ws.NewHub(logger)
-	go hub.Run(ctx)
+	go hub.Run()
 
 	route.Register(cfg, testDB, router, logger, oauthConfig, hub)
 
