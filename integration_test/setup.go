@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/signal"
+	"syscall"
 	"testing"
 
 	"github.com/go-chi/chi/v5"
@@ -12,6 +14,7 @@ import (
 	"github.com/kartikx04/chat/internal/api/route"
 	"github.com/kartikx04/chat/internal/database"
 	applogger "github.com/kartikx04/chat/internal/logger"
+	"github.com/kartikx04/chat/internal/ws"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	"gorm.io/gorm"
@@ -53,7 +56,13 @@ func Setup(t *testing.T) *TestApp {
 		Endpoint:     google.Endpoint,
 	}
 
-	route.Register(cfg, testDB, router, logger, oauthConfig)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	hub := ws.NewHub(logger)
+	go hub.Run(ctx)
+
+	route.Register(cfg, testDB, router, logger, oauthConfig, hub)
 
 	app := &TestApp{
 		Config:  cfg,

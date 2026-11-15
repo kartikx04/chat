@@ -6,6 +6,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/kartikx04/chat/internal/domain"
+	"github.com/kartikx04/chat/internal/ws"
 )
 
 var upgrader = websocket.Upgrader{
@@ -18,12 +19,15 @@ var upgrader = websocket.Upgrader{
 
 type WSController struct {
 	wsUsecase domain.WSUsecase
+	hub       *ws.Hub
 	logger    *slog.Logger
 }
 
-func NewWSController(logger *slog.Logger) *WSController {
+func NewWSController(wsUsecase domain.WSUsecase, hub *ws.Hub, logger *slog.Logger) *WSController {
 	return &WSController{
-		logger: logger,
+		wsUsecase: wsUsecase,
+		hub:       hub,
+		logger:    logger,
 	}
 }
 
@@ -38,5 +42,5 @@ func (wsc *WSController) Serve(res http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	wsc.wsUsecase.RegisterClient(conn, username)
+	wsc.wsUsecase.RegisterClient(wsc.hub, conn, username)
 }

@@ -1,9 +1,12 @@
 package bootstrap
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/kartikx04/chat/cmd/app/config"
@@ -11,6 +14,7 @@ import (
 	"github.com/kartikx04/chat/internal/api/route"
 	"github.com/kartikx04/chat/internal/database"
 	applogger "github.com/kartikx04/chat/internal/logger"
+	"github.com/kartikx04/chat/internal/ws"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 )
@@ -35,6 +39,12 @@ func Run(cfg *config.App) {
 		Scopes:       []string{"https://www.googleapis.com/auth/userinfo.email"},
 		Endpoint:     google.Endpoint,
 	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	hub := ws.NewHub(logger)
+	go hub.Run(ctx)
 
 	route.Register(cfg, db, router, logger, oauthConfig)
 

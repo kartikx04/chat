@@ -1,7 +1,10 @@
 package domain
 
-import "github.com/gorilla/websocket"
+import (
+	"github.com/gorilla/websocket"
+	"github.com/kartikx04/chat/internal/ws"
+)
 
 type WSUsecase interface {
-	RegisterClient(conn *websocket.Conn, username string)
+	RegisterClient(hub *ws.Hub, conn *websocket.Conn, username string)
 }

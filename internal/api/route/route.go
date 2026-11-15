@@ -9,17 +9,18 @@ import (
 	"github.com/kartikx04/chat/internal/api/middleware"
 	"github.com/kartikx04/chat/internal/database"
 	"github.com/kartikx04/chat/internal/repository"
+	"github.com/kartikx04/chat/internal/ws"
 	"golang.org/x/oauth2"
 	"gorm.io/gorm"
 )
 
 // http method grouping and permissions
 
-func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oauthConfig *oauth2.Config) {
+func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oauthConfig *oauth2.Config, hub *ws.Hub) {
 	oauthHandler := NewOAuthController(cfg, db, logger, oauthConfig)
 	profileHandler := NewProfileController(db, logger)
 	logoutHandler := NewLogoutController(cfg, db, logger, oauthConfig)
-	wsHandler := NewWSController(logger)
+	wsHandler := NewWSController(logger, hub)
 
 	sessionRepo := repository.NewSessionRepository(db, logger)
 
