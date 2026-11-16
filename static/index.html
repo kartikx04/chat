@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Go Chat</title>
+    <style>
+        #messages { height: 300px; overflow-y: scroll; border: 1px solid #ccc; padding: 10px; margin: 10px 0; }
+        .system { color: #888; font-style: italic; }
+        div { margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+    <h1>Go Chat with Rooms</h1>
+
+    <!-- Step 1: Log in via browser navigation so Go sets the session_id cookie -->
+    <div>
+        <strong>Step 1:</strong>
+        <a href="http://localhost:8080/auth/google-sso">Login with Google SSO</a>
+        <span>(Once logged in, come back to <code>http://localhost:8080/test-chat</code>)</span>
+    </div>
+
+    <!-- Step 2: Connect WebSocket (browser sends session_id cookie automatically) -->
+    <div>
+        <strong>Step 2:</strong>
+        <input type="text" id="username" placeholder="Username">
+        <button onclick="connect()">Connect</button>
+    </div>
+
+    <!-- Step 3: Join a room -->
+    <div>
+        <strong>Step 3:</strong>
+        <input type="text" id="room" placeholder="Room name">
+        <button onclick="joinRoom()">Join Room</button>
+    </div>
+
+    <div id="messages"></div>
+
+    <div>
+        <input type="text" id="message" placeholder="Message" onkeypress="if(event.key==='Enter')sendMessage()">
+        <button onclick="sendMessage()">Send</button>
+    </div>
+
+    <script>
+        let ws;
+
+        function connect() {
+            const username = document.getElementById('username').value || 'anonymous';
+            ws = new WebSocket(`ws://localhost:8080/ws?username=${username}`);
+
+            ws.onopen = function() {
+                addSystemMessage('Connected to WebSocket!');
+            };
+
+            ws.onerror = function(err) {
+                addSystemMessage('WebSocket error (check if you are logged in).');
+                console.error(err);
+            };
+
+            ws.onclose = function() {
+                addSystemMessage('Disconnected from server.');
+            };
+
+            ws.onmessage = function(event) {
+                const msg = JSON.parse(event.data);
+                const div = document.createElement('div');
+                if (msg.type === 'join' || msg.type === 'leave') {
+                    div.className = 'system';
+                    div.textContent = msg.content;
+                } else {
+                    div.textContent = `${msg.username}: ${msg.content}`;
+                }
+                document.getElementById('messages').appendChild(div);
+            };
+        }
+
+        function joinRoom() {
+            const room = document.getElementById('room').value;
+            ws.send(JSON.stringify({type: 'join', room: room}));
+        }
+
+        function sendMessage() {
+    const content = document.getElementById('message').value;
+    const room = document.getElementById('room').value;
+    ws.send(JSON.stringify({type: 'message', room: room, content: content}));
+    document.getElementById('message').value = '';
+}
+
+
+        function addSystemMessage(text) {
+            const div = document.createElement('div');
+            div.className = 'system';
+            div.textContent = text;
+            document.getElementById('messages').appendChild(div);
+        }
+    </script>
+</body>
+</html>

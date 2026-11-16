@@ -2,6 +2,7 @@ package ws
 
 import (
 	"encoding/json"
+	"log"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -22,6 +23,27 @@ type Client struct {
 	username string
 }
 
+type wsHandler struct {
+}
+
+func NewWSHandler(hub *Hub) *wsHandler {
+	return &wsHandler{}
+}
+
+func (ws *wsHandler) RegisterClient(hub *Hub, conn *websocket.Conn, username string) {
+	client := &Client{
+		hub:      hub,
+		conn:     conn,
+		send:     make(chan []byte, 256),
+		username: username,
+	}
+	client.hub.register <- client
+
+	// Start read and write pumps in separate goroutines
+	go client.writePump()
+	go client.readPump()
+}
+
 func (c *Client) readPump() {
 	defer func() {
 		c.hub.unregister <- c
@@ -39,21 +61,23 @@ func (c *Client) readPump() {
 		_, data, err := c.conn.ReadMessage()
 		if err != nil {
 			// error handling
+			log.Printf("error: %v", err)
 			break
 		}
 
 		var msg models.Message
 		if err := json.Unmarshal(data, &msg); err != nil {
 			// error handling
+			log.Printf("error parsing message: %v", err)
 			continue
 		}
 
 		// message type handle
 		switch msg.Type {
 		case "join":
-			c.hub.joinRoom <- &RoomRequest{client: c, room: msg.Type}
+			c.hub.joinRoom <- &RoomRequest{client: c, room: msg.Room}
 		case "leave":
-			c.hub.leaveRoom <- &RoomRequest{client: c, room: msg.Type}
+			c.hub.leaveRoom <- &RoomRequest{client: c, room: msg.Room}
 		case "message":
 			c.hub.broadcast <- &ClientMessage{client: c, message: &msg}
 		}
