@@ -45,6 +45,9 @@ func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oau
 	r.Get("/auth/google-sso", oauthHandler.StartGoogleOAuth)
 	r.Get("/auth/google/callback", oauthHandler.CompleteGoogleOAuth)
 
+	// temporary frontend
+	http.Handle("/", http.FileServer(http.Dir("./static")))
+
 	// protected
 	r.Group(func(r chi.Router) {
 		r.Use(middleware.Auth(sessionRepo, logger))
