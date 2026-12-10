@@ -1,4 +1,4 @@
-package usecase
+package auth
 
 import (
 	"context"
@@ -17,7 +17,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type authUsecase struct {
+type usecase struct {
 	oauthConfig *oauth2.Config
 	userRepo    domain.UserRepository
 	sessionRepo domain.SessionRepository
@@ -31,33 +31,33 @@ type GoogleUser struct {
 	Picture       string `json:"picture"`
 }
 
-func NewAuthUsecase(oauthConfig *oauth2.Config, userRepo domain.UserRepository, sessionRepo domain.SessionRepository) domain.AuthUsecase {
-	return &authUsecase{
+func NewUsecase(oauthConfig *oauth2.Config, userRepo domain.UserRepository, sessionRepo domain.SessionRepository) domain.AuthUsecase {
+	return &usecase{
 		oauthConfig: oauthConfig,
 		userRepo:    userRepo,
 		sessionRepo: sessionRepo,
 	}
 }
 
-func (au *authUsecase) InitiateGoogleOAuth(ctx context.Context) (string, string, error) {
+func (u *usecase) InitiateGoogleOAuth(ctx context.Context) (string, string, error) {
 	state, err := pkg.GenerateStateToken()
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to generate oauth state token", "error", err)
 		return "", "", err
 	}
 
-	authURL := au.oauthConfig.AuthCodeURL(state)
+	authURL := u.oauthConfig.AuthCodeURL(state)
 	slog.InfoContext(ctx, "oauth redirect initiated")
 	return state, authURL, nil
 }
 
-func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (string, error) {
-	token, err := au.oauthConfig.Exchange(ctx, code)
+func (u *usecase) CompleteGoogleOAuth(ctx context.Context, code string) (string, error) {
+	token, err := u.oauthConfig.Exchange(ctx, code)
 	if err != nil {
 		return "", err
 	}
 
-	client := au.oauthConfig.Client(ctx, token)
+	client := u.oauthConfig.Client(ctx, token)
 
 	resp, err := client.Get("https://www.googleapis.com/oauth2/v2/userinfo")
 	if err != nil {
@@ -77,13 +77,13 @@ func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (st
 		return "", fmt.Errorf("google returned an incomplete or unverified identity")
 	}
 
-	user, err := au.userRepo.GetByOAuthID(ctx, googleUser.ID)
+	user, err := u.userRepo.GetByOAuthID(ctx, googleUser.ID)
 	if err != nil {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return "", err
 		}
 
-		_, emailErr := au.userRepo.GetByEmail(ctx, googleUser.Email)
+		_, emailErr := u.userRepo.GetByEmail(ctx, googleUser.Email)
 		if emailErr == nil {
 			return "", domain.ErrAccountLinkRequired
 		}
@@ -103,7 +103,7 @@ func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (st
 			UpdatedAt: now,
 		}
 
-		if err := au.userRepo.Create(ctx, user); err != nil {
+		if err := u.userRepo.Create(ctx, user); err != nil {
 			return "", err
 		}
 	}
@@ -117,13 +117,13 @@ func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (st
 		CreatedAt:  time.Now(),
 		LastUsedAt: time.Now(),
 	}
-	if err := au.sessionRepo.Create(ctx, &session); err != nil {
+	if err := u.sessionRepo.Create(ctx, &session); err != nil {
 		return "", err
 	}
 
 	return sessionToken, nil
 }
 
-func (au *authUsecase) Logout(ctx context.Context, cookie string) error {
-	return au.sessionRepo.DeleteByToken(ctx, cookie)
+func (u *usecase) Logout(ctx context.Context, cookie string) error {
+	return u.sessionRepo.DeleteByToken(ctx, cookie)
 }

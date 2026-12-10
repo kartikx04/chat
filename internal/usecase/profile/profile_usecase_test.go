@@ -1,4 +1,4 @@
-package usecase
+package profile
 
 import (
 	"context"
@@ -60,7 +60,7 @@ func TestProfileUsecaseGetProfileByID(t *testing.T) {
 				user: tt.user,
 				err:  tt.repositoryError,
 			}
-			profileService := NewProfileUsecase(finder)
+			profileService := NewUsecase(finder)
 
 			gotProfile, gotError := profileService.GetProfileByID(context.Background(), userID)
 

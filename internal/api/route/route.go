@@ -9,7 +9,7 @@ import (
 	"github.com/kartikx04/chat/internal/api/middleware"
 	"github.com/kartikx04/chat/internal/database"
 	"github.com/kartikx04/chat/internal/repository"
-	"github.com/kartikx04/chat/internal/ws"
+	"github.com/kartikx04/chat/internal/usecase/ws"
 	"golang.org/x/oauth2"
 	"gorm.io/gorm"
 )

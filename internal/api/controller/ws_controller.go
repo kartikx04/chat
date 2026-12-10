@@ -6,7 +6,7 @@ import (
 
 	"github.com/gorilla/websocket"
 	"github.com/kartikx04/chat/internal/domain"
-	"github.com/kartikx04/chat/internal/ws"
+	"github.com/kartikx04/chat/internal/usecase/ws"
 )
 
 var upgrader = websocket.Upgrader{

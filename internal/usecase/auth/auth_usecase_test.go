@@ -1,4 +1,4 @@
-package usecase
+package auth
 
 import (
 	"context"
@@ -198,7 +198,7 @@ func TestCompleteGoogleOAuthIdentityResolution(t *testing.T) {
 				gotErr:      tt.emailGetErr,
 			}
 			sessionRepo := &fakeAuthSessionRepository{createErr: tt.sessionCreateErr}
-			auth := NewAuthUsecase(authTestOAuthConfig(), userRepo, sessionRepo)
+			auth := NewUsecase(authTestOAuthConfig(), userRepo, sessionRepo)
 
 			_, err := auth.CompleteGoogleOAuth(authTestContext(http.StatusOK), "code-123")
 			if tt.wantErr != nil && err == nil {

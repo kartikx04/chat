@@ -5,11 +5,11 @@ import (
 
 	"github.com/kartikx04/chat/internal/api/controller"
 	"github.com/kartikx04/chat/internal/repository"
-	"github.com/kartikx04/chat/internal/usecase"
+	"github.com/kartikx04/chat/internal/usecase/profile"
 	"gorm.io/gorm"
 )
 
 func NewProfileController(db *gorm.DB, logger *slog.Logger) *controller.ProfileController {
 	ur := repository.NewUserRepository(db, logger)
-	return controller.NewProfileController(usecase.NewProfileUsecase(ur), logger)
+	return controller.NewProfileController(profile.NewUsecase(ur), logger)
 }

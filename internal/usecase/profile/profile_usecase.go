@@ -1,4 +1,4 @@
-package usecase
+package profile
 
 import (
 	"context"
@@ -12,18 +12,18 @@ type userByIDFinder interface {
 	GetByID(c context.Context, id string) (*models.User, error)
 }
 
-type profileUsecase struct {
+type usecase struct {
 	userRepo userByIDFinder
 }
 
-func NewProfileUsecase(userRepo userByIDFinder) domain.ProfileUsecase {
-	return &profileUsecase{
+func NewUsecase(userRepo userByIDFinder) domain.ProfileUsecase {
+	return &usecase{
 		userRepo: userRepo,
 	}
 }
 
-func (pu *profileUsecase) GetProfileByID(c context.Context, id string) (*domain.Profile, error) {
-	user, err := pu.userRepo.GetByID(c, id)
+func (u *usecase) GetProfileByID(c context.Context, id string) (*domain.Profile, error) {
+	user, err := u.userRepo.GetByID(c, id)
 	if err != nil {
 		return nil, fmt.Errorf("get user by ID for profile: %w", err)
 	}

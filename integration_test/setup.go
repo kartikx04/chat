@@ -12,7 +12,7 @@ import (
 	"github.com/kartikx04/chat/internal/api/route"
 	"github.com/kartikx04/chat/internal/database"
 	applogger "github.com/kartikx04/chat/internal/logger"
-	"github.com/kartikx04/chat/internal/ws"
+	"github.com/kartikx04/chat/internal/usecase/ws"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 	"gorm.io/gorm"
