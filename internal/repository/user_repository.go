@@ -55,7 +55,7 @@ func (ur *userRepository) List(ctx context.Context) ([]models.User, error) {
 	return users, nil
 }
 
-func (ur *userRepository) GetByEmail(ctx context.Context, email string) (models.User, error) {
+func (ur *userRepository) GetByEmail(ctx context.Context, email string) (*models.User, error) {
 	var user models.User
 
 	err := ur.db.WithContext(ctx).
@@ -68,7 +68,7 @@ func (ur *userRepository) GetByEmail(ctx context.Context, email string) (models.
 				"user not found",
 				"email", email,
 			)
-			return models.User{}, gorm.ErrRecordNotFound
+			return &user, gorm.ErrRecordNotFound
 		}
 
 		ur.logger.ErrorContext(ctx,
@@ -76,13 +76,13 @@ func (ur *userRepository) GetByEmail(ctx context.Context, email string) (models.
 			"email", email,
 			"error", err,
 		)
-		return models.User{}, err
+		return &user, err
 	}
 
-	return user, nil
+	return &user, nil
 }
 
-func (ur *userRepository) GetByID(ctx context.Context, id string) (models.User, error) {
+func (ur *userRepository) GetByID(ctx context.Context, id string) (*models.User, error) {
 	var user models.User
 
 	err := ur.db.WithContext(ctx).
@@ -94,7 +94,7 @@ func (ur *userRepository) GetByID(ctx context.Context, id string) (models.User, 
 				"user not found",
 				"user_id", id,
 			)
-			return models.User{}, gorm.ErrRecordNotFound
+			return &user, gorm.ErrRecordNotFound
 		}
 
 		ur.logger.ErrorContext(ctx,
@@ -102,13 +102,13 @@ func (ur *userRepository) GetByID(ctx context.Context, id string) (models.User, 
 			"user_id", id,
 			"error", err,
 		)
-		return models.User{}, err
+		return &user, err
 	}
 
-	return user, nil
+	return &user, nil
 }
 
-func (ur *userRepository) GetByOAuthID(ctx context.Context, oauthID string) (models.User, error) {
+func (ur *userRepository) GetByOAuthID(ctx context.Context, oauthID string) (*models.User, error) {
 	var user models.User
 
 	err := ur.db.WithContext(ctx).
@@ -121,7 +121,7 @@ func (ur *userRepository) GetByOAuthID(ctx context.Context, oauthID string) (mod
 				"user not found",
 				"oauth_id", oauthID,
 			)
-			return models.User{}, gorm.ErrRecordNotFound
+			return &user, gorm.ErrRecordNotFound
 		}
 
 		ur.logger.ErrorContext(ctx,
@@ -129,8 +129,8 @@ func (ur *userRepository) GetByOAuthID(ctx context.Context, oauthID string) (mod
 			"oauthID", oauthID,
 			"error", err,
 		)
-		return models.User{}, err
+		return &user, err
 	}
 
-	return user, nil
+	return &user, nil
 }

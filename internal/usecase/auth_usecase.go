@@ -76,9 +76,6 @@ func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (st
 	if googleUser.ID == "" || googleUser.Email == "" || !googleUser.VerifiedEmail {
 		return "", fmt.Errorf("google returned an incomplete or unverified identity")
 	}
-	if googleUser.ID == "" || googleUser.Email == "" || !googleUser.VerifiedEmail {
-		return "", fmt.Errorf("google returned an incomplete or unverified identity")
-	}
 
 	user, err := au.userRepo.GetByOAuthID(ctx, googleUser.ID)
 	if err != nil {
@@ -95,7 +92,7 @@ func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (st
 		}
 
 		now := time.Now()
-		user = models.User{
+		user = &models.User{
 			ID:        uuid.New(),
 			OAuthID:   googleUser.ID,
 			Email:     googleUser.Email,
@@ -106,7 +103,7 @@ func (au *authUsecase) CompleteGoogleOAuth(ctx context.Context, code string) (st
 			UpdatedAt: now,
 		}
 
-		if err := au.userRepo.Create(ctx, &user); err != nil {
+		if err := au.userRepo.Create(ctx, user); err != nil {
 			return "", err
 		}
 	}

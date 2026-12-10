@@ -9,7 +9,7 @@ import (
 )
 
 type userByIDFinder interface {
-	GetByID(c context.Context, id string) (models.User, error)
+	GetByID(c context.Context, id string) (*models.User, error)
 }
 
 type profileUsecase struct {

@@ -41,18 +41,18 @@ func (f *fakeAuthUserRepository) List(_ context.Context) ([]models.User, error) 
 	return nil, nil
 }
 
-func (f *fakeAuthUserRepository) GetByEmail(_ context.Context, _ string) (models.User, error) {
+func (f *fakeAuthUserRepository) GetByEmail(_ context.Context, _ string) (*models.User, error) {
 	f.gotCallCount++
-	return f.user, f.gotErr
+	return &f.user, f.gotErr
 }
 
-func (f *fakeAuthUserRepository) GetByID(_ context.Context, _ string) (models.User, error) {
-	return models.User{}, nil
+func (f *fakeAuthUserRepository) GetByID(_ context.Context, _ string) (*models.User, error) {
+	return &models.User{}, nil
 }
 
-func (f *fakeAuthUserRepository) GetByOAuthID(_ context.Context, _ string) (models.User, error) {
+func (f *fakeAuthUserRepository) GetByOAuthID(_ context.Context, _ string) (*models.User, error) {
 	f.oauthGetCallCount++
-	return f.oauthUser, f.oauthGetErr
+	return &f.oauthUser, f.oauthGetErr
 }
 
 type fakeAuthSessionRepository struct {

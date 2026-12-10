@@ -18,11 +18,11 @@ type fakeUserByIDFinder struct {
 	err       error
 }
 
-func (f *fakeUserByIDFinder) GetByID(_ context.Context, id string) (models.User, error) {
+func (f *fakeUserByIDFinder) GetByID(_ context.Context, id string) (*models.User, error) {
 	f.gotID = id
 	f.callCount++
 
-	return f.user, f.err
+	return &f.user, f.err
 }
 
 func TestProfileUsecaseGetProfileByID(t *testing.T) {
