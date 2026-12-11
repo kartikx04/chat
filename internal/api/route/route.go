@@ -53,7 +53,7 @@ func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oau
 		r.Use(middleware.Auth(sessionRepo, logger))
 
 		r.Post("/logout", logoutHandler.Logout)
-		r.Get("/v1/users/me", userHandler.User)
+		r.Get("/v1/users/{id}", userHandler.Get)
 
 		r.Get("/ws", wsHandler.Serve)
 	})

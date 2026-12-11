@@ -6,7 +6,6 @@ import (
 	"net/http"
 
 	"github.com/kartikx04/chat/internal/domain"
-	"github.com/kartikx04/chat/pkg"
 )
 
 type UserController struct {
@@ -21,10 +20,10 @@ func NewUserController(userRepository domain.UserUsecase, logger *slog.Logger) *
 	}
 }
 
-func (uc *UserController) User(res http.ResponseWriter, req *http.Request) {
-	userID, ok := pkg.GetUserID(req.Context())
-	if !ok {
-		uc.logger.WarnContext(req.Context(), "user ID is missing from request context")
+func (uc *UserController) Get(res http.ResponseWriter, req *http.Request) {
+	userID := req.PathValue("id")
+	if userID == "" {
+		uc.logger.WarnContext(req.Context(), "user ID is missing")
 		http.Error(res, "unauthorized", http.StatusUnauthorized)
 		return
 	}

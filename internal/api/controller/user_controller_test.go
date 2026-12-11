@@ -47,11 +47,14 @@ func TestUserControllerReturnsUser(t *testing.T) {
 
 	userService := NewUserController(finder, logger)
 
-	req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
-	req = req.WithContext(pkg.AttachUserID(req.Context(), wantUserID))
+	req := httptest.NewRequest(http.MethodGet, "/v1/users/"+wantUserID, nil)
+	req.SetPathValue("id", wantUserID)
+	ctx := pkg.AttachUserID(req.Context(), wantUserID)
+
+	req = req.WithContext(pkg.AttachUserID(ctx, wantUserID))
 	recorder := httptest.NewRecorder()
 
-	userService.User(recorder, req)
+	userService.Get(recorder, req)
 
 	if got, want := recorder.Code, http.StatusOK; got != want {
 		t.Errorf("code: got %v, want %v", got, want)
@@ -85,10 +88,10 @@ func TestUserControllerRejectsRequestWithoutUserID(t *testing.T) {
 
 	userService := NewUserController(finder, logger)
 
-	req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/users/", nil)
 	recorder := httptest.NewRecorder()
 
-	userService.User(recorder, req)
+	userService.Get(recorder, req)
 
 	if got, want := recorder.Code, http.StatusUnauthorized; got != want {
 		t.Errorf("status: got %v, want %v", got, want)
@@ -128,13 +131,14 @@ func TestUserControllerFailurePaths(t *testing.T) {
 
 			userService := NewUserController(finder, logger)
 
-			req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
+			req := httptest.NewRequest(http.MethodGet, "/v1/users/"+tt.userID, nil)
+			req.SetPathValue("id", tt.userID)
 			if tt.userID != "" {
 				req = req.WithContext(pkg.AttachUserID(req.Context(), tt.userID))
 			}
 			recorder := httptest.NewRecorder()
 
-			userService.User(recorder, req)
+			userService.Get(recorder, req)
 
 			if got, want := recorder.Code, tt.wantStatus; got != want {
 				t.Errorf("code: got %v, want %v", got, want)

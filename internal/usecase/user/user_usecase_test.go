@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/kartikx04/chat/internal/models"
+	"github.com/kartikx04/chat/pkg"
 )
 
 type fakeUserRepo struct {
@@ -73,7 +74,8 @@ func TestUserUsecaseGetUserByID(t *testing.T) {
 			}
 			userService := NewUsecase(userRepo)
 
-			gotUser, gotError := userService.GetByID(context.Background(), userID)
+			ctx := pkg.AttachUserID(context.Background(), userID)
+			gotUser, gotError := userService.GetByID(ctx, userID)
 
 			if got, want := userRepo.gotID, userID; got != want {
 				t.Errorf("user ID passed to repository: got %v, want %v", got, want)

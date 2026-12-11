@@ -56,7 +56,7 @@ func TestAuth(t *testing.T) {
 			res.WriteHeader(http.StatusNoContent)
 		})
 
-		req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
+		req := httptest.NewRequest(http.MethodGet, "/v1/users/"+userID.String(), nil)
 		req.AddCookie(&http.Cookie{
 			Name:  "session_id",
 			Value: wantToken,
@@ -142,7 +142,7 @@ func TestAuthRejectsUnauthenticatedRequests(t *testing.T) {
 				res.WriteHeader(http.StatusNoContent)
 			})
 
-			req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
+			req := httptest.NewRequest(http.MethodGet, "/v1/users/"+tt.session.UserID.String(), nil)
 			if tt.cookie != nil {
 				req.AddCookie(tt.cookie)
 			}

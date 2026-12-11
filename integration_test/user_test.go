@@ -11,6 +11,7 @@ import (
 
 	"github.com/kartikx04/chat/internal/models"
 	"github.com/kartikx04/chat/internal/repository"
+	"github.com/kartikx04/chat/pkg"
 )
 
 func TestUser(t *testing.T) {
@@ -19,11 +20,11 @@ func TestUser(t *testing.T) {
 	app := Setup(t)
 
 	userID := uuid.New()
-	OAuthID := uuid.New()
+	OAuthID := "mock-oauth-id"
 
 	mockUser := models.User{
 		ID:        userID,
-		OAuthID:   OAuthID.String(),
+		OAuthID:   OAuthID,
 		Email:     "kartik@example.com",
 		Username:  "Kartik",
 		Picture:   "asdf",
@@ -34,7 +35,8 @@ func TestUser(t *testing.T) {
 
 	userRepo := repository.NewUserRepository(app.TestDB, app.Logger)
 
-	err = userRepo.Create(app.Context, &mockUser)
+	ctx := pkg.AttachUserID(app.Context, userID.String())
+	err = userRepo.Create(ctx, &mockUser)
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -56,7 +58,7 @@ func TestUser(t *testing.T) {
 		t.Fatalf("create session: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/users/"+mockUser.ID.String(), nil)
 
 	req.AddCookie(&http.Cookie{
 		Name:  "session_id",
