@@ -134,7 +134,7 @@ func authTestOAuthConfig() *oauth2.Config {
 			AuthURL:  "https://oauth.test/authorize",
 			TokenURL: "https://oauth.test/token",
 		},
-		Scopes: []string{"profile"},
+		Scopes: []string{"user"},
 	}
 }
 

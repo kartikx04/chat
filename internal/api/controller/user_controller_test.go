@@ -9,44 +9,49 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/kartikx04/chat/internal/domain"
+	"github.com/kartikx04/chat/internal/models"
 	"github.com/kartikx04/chat/pkg"
 )
 
-type fakeProfileByIDFinder struct {
-	profile *domain.Profile
-	gotID   string
+type fakeUserUsecase struct {
+	user  *models.User
+	gotID string
 
 	callCount int
 	err       error
 }
 
-func (f *fakeProfileByIDFinder) GetProfileByID(_ context.Context, id string) (*domain.Profile, error) {
+func (f *fakeUserUsecase) GetByID(_ context.Context, id string) (*models.User, error) {
 	f.gotID = id
 	f.callCount++
 
-	return f.profile, f.err
+	return f.user, f.err
 }
-
-func TestProfileControllerReturnsProfile(t *testing.T) {
+func (f *fakeUserUsecase) GetByEmail(c context.Context, email string) (*models.User, error) {
+	return &models.User{}, nil
+}
+func (f *fakeUserUsecase) GetByOAuthID(c context.Context, id string) (*models.User, error) {
+	return &models.User{}, nil
+}
+func TestUserControllerReturnsUser(t *testing.T) {
 	wantUserID := "user-id-123"
-	wantProfile := domain.Profile{
-		Name:  "kartik",
-		Email: "kartik@example.com",
+	wantUser := models.User{
+		Username: "kartik",
+		Email:    "kartik@example.com",
 	}
-	finder := &fakeProfileByIDFinder{
-		profile: &wantProfile,
-		gotID:   wantUserID,
+	finder := &fakeUserUsecase{
+		user:  &wantUser,
+		gotID: wantUserID,
 	}
 	logger := slog.New(slog.Handler(slog.DiscardHandler))
 
-	profileService := NewProfileController(finder, logger)
+	userService := NewUserController(finder, logger)
 
 	req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
 	req = req.WithContext(pkg.AttachUserID(req.Context(), wantUserID))
 	recorder := httptest.NewRecorder()
 
-	profileService.Profile(recorder, req)
+	userService.User(recorder, req)
 
 	if got, want := recorder.Code, http.StatusOK; got != want {
 		t.Errorf("code: got %v, want %v", got, want)
@@ -64,26 +69,26 @@ func TestProfileControllerReturnsProfile(t *testing.T) {
 		t.Errorf("user ID: got %v, want %v", got, want)
 	}
 
-	var gotProfile domain.Profile
-	if err := json.NewDecoder(recorder.Body).Decode(&gotProfile); err != nil {
+	var gotUser models.User
+	if err := json.NewDecoder(recorder.Body).Decode(&gotUser); err != nil {
 		t.Fatalf("decode response json: %v", err)
 	}
 
-	if got, want := gotProfile, wantProfile; got != want {
-		t.Errorf("profile: got %v, want %v", got, want)
+	if got, want := gotUser, wantUser; got != want {
+		t.Errorf("user: got %v, want %v", got, want)
 	}
 }
 
-func TestProfileControllerRejectsRequestWithoutUserID(t *testing.T) {
-	finder := &fakeProfileByIDFinder{}
+func TestUserControllerRejectsRequestWithoutUserID(t *testing.T) {
+	finder := &fakeUserUsecase{}
 	logger := slog.New(slog.Handler(slog.DiscardHandler))
 
-	profileService := NewProfileController(finder, logger)
+	userService := NewUserController(finder, logger)
 
 	req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
 	recorder := httptest.NewRecorder()
 
-	profileService.Profile(recorder, req)
+	userService.User(recorder, req)
 
 	if got, want := recorder.Code, http.StatusUnauthorized; got != want {
 		t.Errorf("status: got %v, want %v", got, want)
@@ -94,7 +99,7 @@ func TestProfileControllerRejectsRequestWithoutUserID(t *testing.T) {
 	}
 }
 
-func TestProfileControllerFailurePaths(t *testing.T) {
+func TestUserControllerFailurePaths(t *testing.T) {
 	repositoryErr := errors.New("repository unavailable")
 	tests := []struct {
 		name       string
@@ -108,7 +113,7 @@ func TestProfileControllerFailurePaths(t *testing.T) {
 			wantStatus: http.StatusUnauthorized,
 		},
 		{
-			name:       "return server error when profile lookup fails",
+			name:       "return server error when user lookup fails",
 			userID:     "user-id-123",
 			wantStatus: http.StatusInternalServerError,
 			wantCalls:  1,
@@ -118,10 +123,10 @@ func TestProfileControllerFailurePaths(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			finder := &fakeProfileByIDFinder{err: tt.finderErr}
+			finder := &fakeUserUsecase{err: tt.finderErr}
 			logger := slog.New(slog.Handler(slog.DiscardHandler))
 
-			profileService := NewProfileController(finder, logger)
+			userService := NewUserController(finder, logger)
 
 			req := httptest.NewRequest(http.MethodGet, "/v1/users/me", nil)
 			if tt.userID != "" {
@@ -129,7 +134,7 @@ func TestProfileControllerFailurePaths(t *testing.T) {
 			}
 			recorder := httptest.NewRecorder()
 
-			profileService.Profile(recorder, req)
+			userService.User(recorder, req)
 
 			if got, want := recorder.Code, tt.wantStatus; got != want {
 				t.Errorf("code: got %v, want %v", got, want)

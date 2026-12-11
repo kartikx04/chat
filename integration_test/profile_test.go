@@ -9,12 +9,11 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/kartikx04/chat/internal/domain"
 	"github.com/kartikx04/chat/internal/models"
 	"github.com/kartikx04/chat/internal/repository"
 )
 
-func TestProfile(t *testing.T) {
+func TestUser(t *testing.T) {
 	var err error
 
 	app := Setup(t)
@@ -22,7 +21,7 @@ func TestProfile(t *testing.T) {
 	userID := uuid.New()
 	OAuthID := uuid.New()
 
-	user := models.User{
+	mockUser := models.User{
 		ID:        userID,
 		OAuthID:   OAuthID.String(),
 		Email:     "kartik@example.com",
@@ -35,7 +34,7 @@ func TestProfile(t *testing.T) {
 
 	userRepo := repository.NewUserRepository(app.TestDB, app.Logger)
 
-	err = userRepo.Create(app.Context, &user)
+	err = userRepo.Create(app.Context, &mockUser)
 	if err != nil {
 		t.Fatalf("create user: %v", err)
 	}
@@ -76,17 +75,17 @@ func TestProfile(t *testing.T) {
 		t.Errorf("wanted content type: %v, got: %v", want, got)
 	}
 
-	var profile domain.Profile
+	var user models.User
 
-	err = json.NewDecoder(rec.Body).Decode(&profile)
+	err = json.NewDecoder(rec.Body).Decode(&user)
 	if err != nil {
 		t.Errorf("decode body: %v", err)
 	}
 
-	if got, want := profile.Name, "Kartik"; got != want {
+	if got, want := user.Username, "Kartik"; got != want {
 		t.Errorf("user name = %v, want %v", got, want)
 	}
-	if got, want := profile.Email, "kartik@example.com"; got != want {
+	if got, want := user.Email, "kartik@example.com"; got != want {
 		t.Errorf("user email = %v want %v", got, want)
 	}
 }

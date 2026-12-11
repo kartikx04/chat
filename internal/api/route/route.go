@@ -18,7 +18,7 @@ import (
 
 func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oauthConfig *oauth2.Config, hub *ws.Hub) {
 	oauthHandler := NewOAuthController(cfg, db, logger, oauthConfig)
-	profileHandler := NewProfileController(db, logger)
+	userHandler := NewUserController(db, logger)
 	logoutHandler := NewLogoutController(cfg, db, logger, oauthConfig)
 	wsHandler := NewWSController(logger, hub)
 
@@ -53,7 +53,7 @@ func Register(cfg *config.App, db *gorm.DB, r *chi.Mux, logger *slog.Logger, oau
 		r.Use(middleware.Auth(sessionRepo, logger))
 
 		r.Post("/logout", logoutHandler.Logout)
-		r.Get("/v1/users/me", profileHandler.Profile)
+		r.Get("/v1/users/me", userHandler.User)
 
 		r.Get("/ws", wsHandler.Serve)
 	})
