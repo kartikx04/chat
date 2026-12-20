@@ -41,8 +41,8 @@ func (ur *userRepository) Create(ctx context.Context, user *models.User) error {
 	return nil
 }
 
-func (ur *userRepository) List(ctx context.Context) ([]models.User, error) {
-	var users []models.User
+func (ur *userRepository) List(ctx context.Context) ([]*models.User, error) {
+	var users []*models.User
 
 	if err := ur.db.WithContext(ctx).Find(&users).Error; err != nil {
 		ur.logger.ErrorContext(ctx,

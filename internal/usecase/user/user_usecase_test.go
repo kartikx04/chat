@@ -24,8 +24,8 @@ func (f *fakeUserRepo) GetByID(_ context.Context, id string) (*models.User, erro
 
 	return &f.user, f.err
 }
-func (f *fakeUserRepo) List(c context.Context) ([]models.User, error) {
-	return []models.User{}, nil
+func (f *fakeUserRepo) List(c context.Context) ([]*models.User, error) {
+	return []*models.User{}, nil
 }
 func (f *fakeUserRepo) GetByEmail(c context.Context, email string) (*models.User, error) {
 	return &models.User{}, nil

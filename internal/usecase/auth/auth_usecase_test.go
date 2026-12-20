@@ -37,7 +37,7 @@ func (f *fakeAuthUserRepository) Create(_ context.Context, user *models.User) er
 	return f.createErr
 }
 
-func (f *fakeAuthUserRepository) List(_ context.Context) ([]models.User, error) {
+func (f *fakeAuthUserRepository) List(_ context.Context) ([]*models.User, error) {
 	return nil, nil
 }
 

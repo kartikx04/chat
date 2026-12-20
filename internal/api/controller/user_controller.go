@@ -41,3 +41,11 @@ func (uc *UserController) Get(res http.ResponseWriter, req *http.Request) {
 		uc.logger.ErrorContext(req.Context(), "unable to encode user response", "error", err)
 	}
 }
+
+func (uc *UserController) Update(res http.ResponseWriter, req *http.Request) {
+
+}
+
+func (uc *UserController) Delete(res http.ResponseWriter, req *http.Request) {
+
+}
