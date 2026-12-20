@@ -22,8 +22,8 @@ func NewOAuthController(authUsecase domain.AuthUsecase, env string, logger *slog
 	}
 }
 
-func (ac *OAuthController) StartGoogleOAuth(res http.ResponseWriter, req *http.Request) {
-	state, authURL, err := ac.authUsecase.InitiateGoogleOAuth(req.Context())
+func (ac *OAuthController) GoogleLogin(res http.ResponseWriter, req *http.Request) {
+	state, authURL, err := ac.authUsecase.GoogleLogin(req.Context())
 	if err != nil {
 		ac.logger.WarnContext(req.Context(), "error signing in", "error", err)
 		http.Error(res, "internal server error", http.StatusBadRequest)
@@ -43,7 +43,7 @@ func (ac *OAuthController) StartGoogleOAuth(res http.ResponseWriter, req *http.R
 	http.Redirect(res, req, authURL, http.StatusTemporaryRedirect)
 }
 
-func (ac *OAuthController) CompleteGoogleOAuth(res http.ResponseWriter, req *http.Request) {
+func (ac *OAuthController) GoogleCallback(res http.ResponseWriter, req *http.Request) {
 	state := req.URL.Query().Get("state")
 	promptParam := req.URL.Query().Get("prompt")
 
@@ -78,7 +78,7 @@ func (ac *OAuthController) CompleteGoogleOAuth(res http.ResponseWriter, req *htt
 		return
 	}
 
-	token, err := ac.authUsecase.CompleteGoogleOAuth(req.Context(), code)
+	token, err := ac.authUsecase.GoogleCallback(req.Context(), code)
 	if err != nil {
 		ac.logger.ErrorContext(req.Context(), "failed to finalize google auth", "error", err)
 		if errors.Is(err, domain.ErrAccountLinkRequired) {
@@ -100,4 +100,32 @@ func (ac *OAuthController) CompleteGoogleOAuth(res http.ResponseWriter, req *htt
 	})
 
 	http.Redirect(res, req, "/auth/success", http.StatusSeeOther)
+}
+
+func (ac *OAuthController) Logout(res http.ResponseWriter, req *http.Request) {
+	cookie, err := req.Cookie("session_id")
+	if err != nil {
+		ac.logger.InfoContext(req.Context(), "logout requested without session")
+		http.Redirect(res, req, "/", http.StatusSeeOther)
+		return
+	}
+
+	err = ac.authUsecase.Logout(req.Context(), cookie.Value)
+	if err != nil {
+		ac.logger.ErrorContext(req.Context(), "failed to logout", "error", err)
+		http.Error(res, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	http.SetCookie(res, &http.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   ac.env == "production",
+		SameSite: http.SameSiteLaxMode,
+	})
+	ac.logger.InfoContext(req.Context(), "user logged out")
+	http.Redirect(res, req, "/", http.StatusSeeOther)
 }

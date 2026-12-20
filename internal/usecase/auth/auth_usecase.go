@@ -39,7 +39,7 @@ func NewUsecase(oauthConfig *oauth2.Config, userRepo domain.UserRepository, sess
 	}
 }
 
-func (u *usecase) InitiateGoogleOAuth(ctx context.Context) (string, string, error) {
+func (u *usecase) GoogleLogin(ctx context.Context) (string, string, error) {
 	state, err := pkg.GenerateStateToken()
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to generate oauth state token", "error", err)
@@ -51,7 +51,7 @@ func (u *usecase) InitiateGoogleOAuth(ctx context.Context) (string, string, erro
 	return state, authURL, nil
 }
 
-func (u *usecase) CompleteGoogleOAuth(ctx context.Context, code string) (string, error) {
+func (u *usecase) GoogleCallback(ctx context.Context, code string) (string, error) {
 	token, err := u.oauthConfig.Exchange(ctx, code)
 	if err != nil {
 		return "", err

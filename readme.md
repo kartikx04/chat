@@ -1,21 +1,15 @@
 # Chat App
 
-Real-time chat application built with Go, Next.js, PostgreSQL, and Redis.
+Real-time chat application built with Go and PostgreSQL
 
 ---
 
 ## Stack
 
-- **Backend** — Go, Gorilla WebSocket, Redis Stack, PostgreSQL + GORM
-- **Frontend** — Next.js 14, Tailwind v4, TypeScript
-- **Auth** — Google OAuth 2.0 + JWT
-- **Deployment** — Render (backend), Vercel (frontend)
+- **Backend** — Go, Gorilla WebSocket, PostgreSQL + GORM
+- **Auth** — Google OAuth 2.0
 
 ---
-
-## Live
-
-**Link** -  https://banterrr.vercel.app
 
 ## Environment Variables
 
@@ -49,20 +43,6 @@ ENV=development
 # Frontend
 FRONTEND_URL=http://localhost:3000
 ```
-
----
-
-## Running Locally
-
-```bash
-# Start backend, PostgreSQL, and Redis
-docker compose up
-
-# Start frontend (separate terminal)
-cd chat-frontend && npm run dev
-```
-
-The backend runs on `:8080` and frontend on `:3000`.
 
 ---
 
@@ -118,14 +98,3 @@ chmod +x scripts/reset-db-dev.sh
 # run the script
 ./scripts/reset-db-dev.sh
 ```
-
----
-
-## HTTP Routes
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/health` | Health check |
-| GET | `/auth/google-sso` | Initiate Google OAuth |
-| GET | `/auth/google/callback` | OAuth callback |
-| GET | `/auth/success` | Successful Login |

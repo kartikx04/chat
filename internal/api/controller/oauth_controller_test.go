@@ -25,12 +25,12 @@ type fakeAuthUsecase struct {
 	logoutCallCount int
 }
 
-func (f *fakeAuthUsecase) InitiateGoogleOAuth(_ context.Context) (string, string, error) {
+func (f *fakeAuthUsecase) GoogleLogin(_ context.Context) (string, string, error) {
 	f.initCallCount++
 	return f.state, f.authURL, f.initErr
 }
 
-func (f *fakeAuthUsecase) CompleteGoogleOAuth(_ context.Context, code string) (string, error) {
+func (f *fakeAuthUsecase) GoogleCallback(_ context.Context, code string) (string, error) {
 	f.completeCallCount++
 	f.gotCode = code
 
@@ -72,7 +72,7 @@ func TestInititiateGoogleOAuth(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/auth/google-sso", nil)
 			recorder := httptest.NewRecorder()
 
-			controller.StartGoogleOAuth(recorder, req)
+			controller.GoogleLogin(recorder, req)
 
 			if got, want := recorder.Code, tt.wantStatus; got != want {
 				t.Fatalf("status: got %v, want %v", got, want)
@@ -166,7 +166,7 @@ func TestCompleteGoogleOAuth(t *testing.T) {
 				req.AddCookie(&http.Cookie{Name: "oauth_state", Value: tt.cookieState})
 			}
 			recorder := httptest.NewRecorder()
-			controller.CompleteGoogleOAuth(recorder, req)
+			controller.GoogleCallback(recorder, req)
 
 			if got, want := recorder.Code, tt.wantStatus; got != want {
 				t.Fatalf("status: got %v, want %v", got, want)
@@ -209,7 +209,7 @@ func TestStartGoogleOAuthSetsSecureStateCookieInProduction(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/auth/google-sso", nil)
 	recorder := httptest.NewRecorder()
 
-	controller.StartGoogleOAuth(recorder, req)
+	controller.GoogleLogin(recorder, req)
 
 	var stateCookie *http.Cookie
 	for _, cookie := range recorder.Result().Cookies() {
@@ -223,5 +223,96 @@ func TestStartGoogleOAuthSetsSecureStateCookieInProduction(t *testing.T) {
 	}
 	if !stateCookie.Secure {
 		t.Error("oauth_state cookie should be Secure in production")
+	}
+}
+
+func TestLogoutController(t *testing.T) {
+	tests := []struct {
+		name          string
+		env           string
+		cookie        bool
+		err           error
+		wantStatus    int
+		wantCallCount int
+		wantSecure    bool
+	}{
+		{
+			name:          "missing cookie redirects without logout",
+			env:           "development",
+			cookie:        false,
+			err:           nil,
+			wantStatus:    http.StatusSeeOther,
+			wantCallCount: 0,
+			wantSecure:    false,
+		},
+		{
+			name:          "logout failure returns 500",
+			env:           "development",
+			cookie:        true,
+			err:           errors.New("delete failed"),
+			wantStatus:    http.StatusInternalServerError,
+			wantCallCount: 1,
+			wantSecure:    false,
+		},
+		{
+			name:          "successful production logout clears secure cookie",
+			env:           "production",
+			cookie:        true,
+			err:           nil,
+			wantStatus:    http.StatusSeeOther,
+			wantCallCount: 1,
+			wantSecure:    true,
+		},
+		{
+			name:          "successful development logout clears unsecure cookie",
+			env:           "development",
+			cookie:        true,
+			err:           nil,
+			wantStatus:    http.StatusSeeOther,
+			wantCallCount: 1,
+			wantSecure:    false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			auth := &fakeAuthUsecase{
+				logoutErr: tt.err,
+			}
+			controller := NewOAuthController(auth, tt.env, slog.New(slog.Handler(slog.DiscardHandler)))
+			req := httptest.NewRequest(http.MethodGet, "/auth/logout", nil)
+			if tt.cookie {
+				req.AddCookie(&http.Cookie{Name: "session_id", Value: "session-123"})
+			}
+			recorder := httptest.NewRecorder()
+			controller.Logout(recorder, req)
+
+			if got, want := recorder.Code, tt.wantStatus; got != want {
+				t.Fatalf("status: got %v, want %v", got, want)
+			}
+			if got, want := auth.logoutCallCount, tt.wantCallCount; got != want {
+				t.Errorf("logout call count: got %d, want %d", got, want)
+			}
+			if got, want := auth.gotLogoutToken, "session-123"; tt.wantCallCount == 1 && got != want {
+				t.Errorf("token: got %q, want %q", got, want)
+			}
+			if tt.wantStatus == http.StatusSeeOther {
+				if got, want := recorder.Header().Get("Location"), "/"; got != want {
+					t.Errorf("lcoation: got %q, want %q", got, want)
+				}
+			}
+
+			if tt.wantCallCount == 1 && tt.err == nil {
+				var cleared *http.Cookie
+				for _, cookie := range recorder.Result().Cookies() {
+					if cookie.Name == "session_id" {
+						cleared = cookie
+					}
+				}
+				if cleared == nil || cleared.MaxAge != -1 || cleared.Secure != tt.wantSecure {
+					t.Errorf("unexpected clear cookie: %#v", cleared)
+				}
+			}
+		})
 	}
 }

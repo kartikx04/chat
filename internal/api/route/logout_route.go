@@ -11,12 +11,12 @@ import (
 	"gorm.io/gorm"
 )
 
-func NewLogoutController(cfg *config.App, db *gorm.DB, logger *slog.Logger, oauthConfig *oauth2.Config) *controller.LogoutController {
+func NewLogoutController(cfg *config.App, db *gorm.DB, logger *slog.Logger, oauthConfig *oauth2.Config) *controller.OAuthController {
 	ur := repository.NewUserRepository(db, logger)
 	sr := repository.NewSessionRepository(db, logger)
 
 	authUsecase := auth.NewUsecase(oauthConfig, ur, sr)
 	env := cfg.Server.Env
 
-	return controller.NewLogoutController(authUsecase, env, logger)
+	return controller.NewOAuthController(authUsecase, env, logger)
 }

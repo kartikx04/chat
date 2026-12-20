@@ -200,7 +200,7 @@ func TestCompleteGoogleOAuthIdentityResolution(t *testing.T) {
 			sessionRepo := &fakeAuthSessionRepository{createErr: tt.sessionCreateErr}
 			auth := NewUsecase(authTestOAuthConfig(), userRepo, sessionRepo)
 
-			_, err := auth.CompleteGoogleOAuth(authTestContext(http.StatusOK), "code-123")
+			_, err := auth.GoogleCallback(authTestContext(http.StatusOK), "code-123")
 			if tt.wantErr != nil && err == nil {
 				t.Fatal("expected an error")
 			}
